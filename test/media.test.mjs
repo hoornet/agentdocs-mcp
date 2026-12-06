@@ -290,7 +290,7 @@ test("tool description tells an agent how to supply bytes it can only see", asyn
 // this code runs in-process on POST /mcp: the old fetchImage buffered the whole
 // response with arrayBuffer() BEFORE comparing it to the 5 MB cap, and checked
 // DNS once, then let global fetch resolve the hostname again on its own.
-import { createServer } from "node:http";
+import { createServer, get as httpGet } from "node:http";
 import { createServer as createRawServer } from "node:net";
 import { fetchImage, isPrivateAddress, makeGuardedLookup } from "../dist/tools/media.js";
 
@@ -411,7 +411,38 @@ test("non-2xx is an error", async () => {
     });
 });
 
-test("a 5 MB body sent as one-byte HTTP chunks is refused, not held as five million Buffers", async () => {
+// Whether this Node emits one 'data' event per HTTP chunk. Node 26.14 hands a
+// chunked body over in pieces as large as each socket read instead (measured:
+// 515 events for the 5 MB fixture below, against 5,242,880 on Node 22), so a
+// fragmented response cannot turn into millions of Buffers there and the
+// fixture has nothing to trigger.
+async function oneEventPerHttpChunk() {
+  const PIECES = 64;
+  const server = createRawServer(sock => {
+    sock.on("error", () => {});
+    sock.once("data", () => {
+      sock.end("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n" + "1\r\nx\r\n".repeat(PIECES) + "0\r\n\r\n");
+    });
+  });
+  await new Promise(r => server.listen(0, "127.0.0.1", r));
+  try {
+    return await new Promise((resolve, reject) => {
+      httpGet({ host: "127.0.0.1", port: server.address().port }, res => {
+        let events = 0;
+        res.on("data", () => { events += 1; });
+        res.on("end", () => resolve(events === PIECES));
+      }).on("error", reject);
+    });
+  } finally {
+    await new Promise(r => server.close(r));
+  }
+}
+
+test("a 5 MB body sent as one-byte HTTP chunks is refused, not held as five million Buffers", async t => {
+  if (!(await oneEventPerHttpChunk())) {
+    t.skip("this Node delivers chunked bodies in socket-sized pieces, so there is nothing to fragment");
+    return;
+  }
   // Byte-counting alone accepts this (the total never exceeds the cap), but
   // one Buffer object per chunk was measured at ~1 GB of heap. Bytes are
   // copied into one buffer and a pathologically fragmented response is cut.
