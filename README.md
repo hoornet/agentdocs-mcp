@@ -224,12 +224,12 @@ npx -y agentdocs-mcp@latest    # or: npm cache clean --force
 |---|---|
 | `whoami` | Identify the user and credential scope |
 | `list_workspaces` | List accessible workspaces ¹ |
-| `list_spaces` | List spaces in a workspace ¹ |
-| `list_pages` | Page tree of a space (without content) |
+| `list_spaces` | List spaces in a workspace; `include_archived` adds archived ones ¹ |
+| `list_pages` | Page tree of a space (without content); `include_archived` adds archived pages |
 | `search_docs` | Full-text (keyword) search across a workspace, or one `space` in it ¹ |
 | `semantic_search` | Natural-language search ranked by meaning, optionally in one `space` — Pro workspaces ¹ |
 | `get_page` | Read a page (full Markdown + version); optional `include_comments` / `include_children` / `include_images` (returns embedded images as viewable image blocks) |
-| `create_page` | Create a Markdown page (nestable) |
+| `create_page` | Create a Markdown page (nestable); `parent_path` files it under a folder path such as `Reports/2026/12`, creating missing folders |
 | `update_page` | Update title/content, with optional optimistic version check |
 | `append_to_page` | Append Markdown — ideal for logs and session reports |
 | `import_markdown` | Import a folder of Markdown files; paths become the page hierarchy. **Idempotent** — re-import reuses by source path (no duplicates); `parent_page` anchor + `overwrite_existing` re-sync |

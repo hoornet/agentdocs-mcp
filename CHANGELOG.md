@@ -4,6 +4,19 @@ All notable changes to `agentdocs-mcp` are documented here. Versions follow
 [semver](https://semver.org/); the package is the stdio MCP server for
 [AgentDocs](https://agentdocs.eu).
 
+## 0.12.0 — 2026-12-11
+
+### Added
+- **`create_page` takes `parent_path`**, a folder path such as
+  `"Reports/2026/12"`. Each part is matched to a page by title
+  (case-insensitive) from the space's top level, or from `parent_page_id` when
+  both are given, and missing folders are created, like `mkdir -p`. The
+  response lists them in `created_folders`. A part still holding a
+  `{placeholder}` is refused, so fill in a date template before sending it.
+- **`list_pages` and `list_spaces` take `include_archived`.** Archived pages
+  and spaces are left out of listings by default; with the option they are
+  listed and marked `archived: true`.
+
 ## 0.11.0 — 2026-11-10
 
 ### Added
