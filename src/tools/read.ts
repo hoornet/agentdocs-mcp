@@ -76,6 +76,7 @@ interface PageNode {
   comment_count?: number;
   unresolved_comment_count?: number;
   last_comment_at?: string | null;
+  archived?: boolean;
   children?: PageNode[];
 }
 
@@ -91,6 +92,7 @@ function trimPageTree(pages: PageNode[]): PageNode[] {
     slug: page.slug,
     parent_page_id: page.parent_page_id ?? null,
     updated_at: page.updated_at,
+    ...(page.archived ? { archived: true } : {}),
     ...(page.comment_count
       ? {
           comment_count: page.comment_count,
@@ -146,15 +148,22 @@ export function registerReadTools(server: McpServer, ctx: ToolContext): void {
       "list_spaces",
       {
         title: "List spaces",
-        description: "List the spaces in a workspace.",
+        description:
+          "List the spaces in a workspace. Archived spaces are left out unless include_archived is true; then they carry archived: true.",
         inputSchema: {
           workspace: z.string().describe("Workspace UUID or workspace slug (e.g. \"my-team-docs\")"),
+          include_archived: z.boolean().optional().describe("Also list archived spaces (marked archived: true)"),
         },
         annotations: { readOnlyHint: true, openWorldHint: false },
       },
-      safe(async ({ workspace }: { workspace: string }) => {
+      safe(async ({ workspace, include_archived }: { workspace: string; include_archived?: boolean }) => {
         const workspaceId = await resolver.workspaceId(workspace);
-        const result = await client.request("GET", `/api/workspaces/${workspaceId}/spaces`);
+        const result = await client.request(
+          "GET",
+          `/api/workspaces/${workspaceId}/spaces`,
+          undefined,
+          include_archived ? { include_archived: "true" } : undefined
+        );
         return textResult(result);
       })
     );
@@ -214,19 +223,21 @@ export function registerReadTools(server: McpServer, ctx: ToolContext): void {
     {
       title: "List pages",
       description:
-        "List the pages in a space as a tree (content omitted — use get_page to read a page). Pages with a discussion carry comment_count / unresolved_comment_count / last_comment_at — comments do NOT bump a page's updated_at, so check last_comment_at to spot new replies. With a space-scoped token, omit \"space\" to use the token's space.",
+        "List the pages in a space as a tree (content omitted — use get_page to read a page). Pages with a discussion carry comment_count / unresolved_comment_count / last_comment_at — comments do NOT bump a page's updated_at, so check last_comment_at to spot new replies. Archived pages (and everything under them) are left out unless include_archived is true; then they carry archived: true. With a space-scoped token, omit \"space\" to use the token's space.",
       inputSchema: {
         space: z
           .string()
           .optional()
           .describe('Space UUID or "workspaceSlug/spaceSlug" path. Optional for space-scoped tokens.'),
+        include_archived: z.boolean().optional().describe("Also list archived pages (marked archived: true)"),
       },
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
-    safe(async ({ space }: { space?: string }) => {
+    safe(async ({ space, include_archived }: { space?: string; include_archived?: boolean }) => {
       const spaceId = await resolver.spaceId(space);
       const result = await client.request<{ pages: PageNode[] }>("GET", `/api/spaces/${spaceId}/pages`, undefined, {
         hierarchy: "true",
+        ...(include_archived ? { include_archived: "true" } : {}),
       });
       return textResult({ pages: trimPageTree(result.pages ?? []) });
     })

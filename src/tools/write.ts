@@ -19,7 +19,7 @@ export function registerWriteTools(server: McpServer, ctx: ToolContext): void {
     {
       title: "Create page",
       description:
-        "Create a Markdown page in a space. The slug is derived from the title unless given. With a space-scoped token, omit \"space\" to use the token's space.",
+        "Create a Markdown page in a space. The slug is derived from the title unless given. parent_path files it under a folder path such as \"Reports/2026/12\": folders are matched by title and missing ones are created (like mkdir -p), and the response lists them in created_folders. With a space-scoped token, omit \"space\" to use the token's space.",
       inputSchema: {
         space: z
           .string()
@@ -28,15 +28,22 @@ export function registerWriteTools(server: McpServer, ctx: ToolContext): void {
         title: z.string().min(1).describe("Page title"),
         content: z.string().describe("Markdown content"),
         parent_page_id: z.string().optional().describe("Parent page UUID, to nest this page under another"),
+        parent_path: z
+          .string()
+          .optional()
+          .describe(
+            'Folder path to file the page under, e.g. "Reports/2026/12". Each part is matched to a page by title (case-insensitive) from the space\'s top level, or from parent_page_id when both are given; missing folders are created. Fill in any {YYYY}-style template first.'
+          ),
         slug: z.string().optional().describe("Explicit URL slug (auto-generated and deduped when omitted)"),
       },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     },
-    safe(async ({ space, title, content, parent_page_id, slug }: {
+    safe(async ({ space, title, content, parent_page_id, parent_path, slug }: {
       space?: string;
       title: string;
       content: string;
       parent_page_id?: string;
+      parent_path?: string;
       slug?: string;
     }) => {
       const spaceId = await resolver.spaceId(space);
@@ -44,6 +51,7 @@ export function registerWriteTools(server: McpServer, ctx: ToolContext): void {
         title,
         content,
         ...(parent_page_id ? { parent_page_id } : {}),
+        ...(parent_path ? { parent_path } : {}),
         ...(slug ? { slug } : {}),
       });
       return textResult(result);
