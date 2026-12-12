@@ -17,9 +17,9 @@ create, update, and share AgentDocs pages.
 > Claude Desktop, Claude mobile, ChatGPT, Grok, Grok Bot, Cursor, VS Code, Claude Code,
 > Codex, Gemini CLI, Zed, opencode and Devin Desktop. The grant covers your documents only
 > and can be revoked any time at agentdocs.eu → Settings → Connected apps. The hosted
-> endpoint has 33 tools: the 25 [below](#tools) plus eight for proposed changes, context
-> collections and page review. Steps for each app are under
-> [Setup](#hosted-add-the-url-and-sign-in).
+> endpoint has 40 tools: the 25 [below](#tools) plus fifteen for proposed changes, context
+> collections, page review, archiving, moving several pages at once, moving spaces and folder
+> views. Steps for each app are under [Setup](#hosted-add-the-url-and-sign-in).
 
 Listed on the official MCP registry as
 [`io.github.hoornet/agentdocs-mcp`](https://registry.modelcontextprotocol.io/v0/servers?search=agentdocs-mcp).
@@ -194,7 +194,7 @@ Wrap the command in `cmd /c`:
 > **Catalog-based MCP gateways** (e.g. the Docker MCP gateway) only run servers
 > from their curated catalog and can't launch arbitrary npx servers —
 > agentdocs-mcp isn't listed there yet. Use the **hosted endpoint** instead:
-> `https://agentdocs.eu/mcp` (Streamable HTTP, 33 tools, nothing to install) — see
+> `https://agentdocs.eu/mcp` (Streamable HTTP, 40 tools, nothing to install) — see
 > [Hosted, with a token](#hosted-with-a-token) above. Failing that, the
 > [REST API](https://agentdocs.eu/llms.txt) has full parity.
 
