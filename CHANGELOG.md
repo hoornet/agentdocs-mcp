@@ -4,6 +4,12 @@ All notable changes to `agentdocs-mcp` are documented here. Versions follow
 [semver](https://semver.org/); the package is the stdio MCP server for
 [AgentDocs](https://agentdocs.eu).
 
+## 0.12.1 — 2026-12-28
+
+### Fixed
+- **`get_page` with `include_images` finds the images of a large page faster**, in
+  one pass over the text. Which images it finds has not changed.
+
 ## 0.12.0 — 2026-12-11
 
 ### Added
