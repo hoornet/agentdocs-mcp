@@ -9,6 +9,20 @@ import type { AgentDocsClient } from "../client.js";
 const MAX_INLINE_IMAGES = 5;
 
 /**
+ * The URLs of all images in a page, `![alt](url)`, found in one pass.
+ *
+ * The part after the alt text is optional, so an `![` without a URL matches as
+ * well, and the search goes on behind it: no text is read twice.
+ */
+function imageUrls(content: string): string[] {
+  const urls: string[] = [];
+  for (const [, url] of content.matchAll(/!\[[^\]]*(?:\](?:\(([^)\s]+))?)?/g)) {
+    if (url) urls.push(url);
+  }
+  return urls;
+}
+
+/**
  * Pull AgentDocs-hosted images out of a page body so they can be returned as
  * viewable image blocks.
  *
@@ -21,8 +35,7 @@ async function collectPageImages(
   client: AgentDocsClient,
   content: string
 ): Promise<{ images: ImageContent[]; notes: string[] }> {
-  const refs = [...content.matchAll(/!\[[^\]]*\]\(([^)\s]+)/g)]
-    .map(m => m[1])
+  const refs = imageUrls(content)
     .map(u => {
       const at = u.indexOf("/api/uploads/");
       return at === -1 ? null : u.slice(at);
